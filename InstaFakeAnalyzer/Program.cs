@@ -61,16 +61,14 @@ builder.Services.AddHttpClient<IClaimResearcher, BraveSearchClaimResearcher>(cli
 {
     client.Timeout = TimeSpan.FromSeconds(10);
 });
+
+builder.Services.AddSingleton<ConfiguracaoIAStore>();
+
 builder.Services.AddScoped<INoticiaAnalyzer>(serviceProvider =>
 {
-    var primaryProvider = builder.Configuration["AI:Provider"] ?? "DeepSeek";
-    var fallbackProviders = builder.Configuration
-        .GetSection("AI:FallbackProviders")
-        .Get<string[]>() ?? [];
-    var providerNames = new[] { primaryProvider }.Concat(fallbackProviders)
-        .Select(name => name.Trim())
-        .Distinct(StringComparer.OrdinalIgnoreCase)
-        .ToArray();
+    var providerNames = serviceProvider
+     .GetRequiredService<ConfiguracaoIAStore>()
+     .ObterOrdem();
 
     var providers = providerNames.Select(name => name.ToUpperInvariant() switch
     {
@@ -104,6 +102,8 @@ using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     db.Database.EnsureCreated();
+
+    var senhaInicial = builder.Configuration["ADMIN_INITIAL_PASSWORD"];
 }
 
 app.UseCors("AllowAll");

@@ -20,6 +20,7 @@ namespace InstaFakeAnalyzerClient.ViewModel
             _usuarioService = usuarioService;
             CadastrarCommand = new RelayCommand(Cadastrar);
             VerificarCommand = new RelayCommand(Verificar);
+            DefinirAgenteIACommand = new RelayCommand(DefinirAgenteIA);
             FalarComChatBotCommand = new RelayCommand(FalarComChatBot);
             EnviarNoticiaCommand = new RelayCommand(EnviarNoticia);
             LogoutCommand = new RelayCommand(async () => await Logout());
@@ -28,11 +29,13 @@ namespace InstaFakeAnalyzerClient.ViewModel
 
         public RelayCommand CadastrarCommand { get; }
         public RelayCommand VerificarCommand { get; }
+        public RelayCommand DefinirAgenteIACommand { get; }
         public RelayCommand FalarComChatBotCommand { get; }
         public RelayCommand EnviarNoticiaCommand { get; }
         public RelayCommand LogoutCommand { get; }
 
-       
+        public Visibility DefinirAgenteIAVisibility => CadastrarVisibility;
+
         private void Cadastrar()
         {
             var telaCadastro = App.ServiceProvider.GetRequiredService<ViewCadastroUsuario>();
@@ -45,6 +48,15 @@ namespace InstaFakeAnalyzerClient.ViewModel
             var telaVerificarNoticias = App.ServiceProvider.GetRequiredService<ViewVerificarNoticias>();
             telaVerificarNoticias.Show();
             RequestClose.Invoke();
+        }
+
+        private void DefinirAgenteIA()
+        {
+            if (DefinirAgenteIAVisibility != Visibility.Visible)
+                return;
+
+            var janela = App.ServiceProvider.GetRequiredService<ViewConfiguracaoIA>();
+            janela.ShowDialog();
         }
 
         private void FalarComChatBot()
@@ -60,6 +72,7 @@ namespace InstaFakeAnalyzerClient.ViewModel
             telaInserirNoticia.Show();
             RequestClose.Invoke();
         }
+
         private async Task Logout()
         {
             var authService = App.ServiceProvider.GetRequiredService<AuthService>();
@@ -99,7 +112,6 @@ namespace InstaFakeAnalyzerClient.ViewModel
                 loginWindow.Show();
                 RequestClose.Invoke();
             }
-            
         }
 
         private string _saudacao = "";
@@ -121,6 +133,7 @@ namespace InstaFakeAnalyzerClient.ViewModel
             {
                 _cadastrarVisibility = value;
                 OnPropertyChanged();
+                OnPropertyChanged(nameof(DefinirAgenteIAVisibility));
             }
         }
 
@@ -137,6 +150,7 @@ namespace InstaFakeAnalyzerClient.ViewModel
 
         public event PropertyChangedEventHandler? PropertyChanged;
         public event Action RequestClose;
+
         protected void OnPropertyChanged([CallerMemberName] string? propertyName = null)
             => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
     }

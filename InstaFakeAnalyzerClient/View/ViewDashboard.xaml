@@ -14,7 +14,6 @@
     WindowStyle="SingleBorderWindow">
 
     <Window.Resources>
-
         <!-- Estilo dos botões principais -->
         <Style x:Key="BotaoPrincipal" TargetType="Button">
             <Setter Property="Height" Value="55"/>
@@ -31,11 +30,9 @@
                 <Trigger Property="IsMouseOver" Value="True">
                     <Setter Property="Background" Value="#333333"/>
                 </Trigger>
-
                 <Trigger Property="IsPressed" Value="True">
                     <Setter Property="Background" Value="#555555"/>
                 </Trigger>
-
                 <Trigger Property="IsEnabled" Value="False">
                     <Setter Property="Opacity" Value="0.5"/>
                 </Trigger>
@@ -61,10 +58,12 @@
                 </Trigger>
             </Style.Triggers>
         </Style>
-
     </Window.Resources>
 
     <Grid ClipToBounds="True">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition/>
+        </Grid.ColumnDefinitions>
 
         <!-- Nome do sistema -->
         <TextBlock
@@ -78,7 +77,7 @@
         <!-- Decoração lateral -->
         <Canvas
             Margin="0,220,0,0"
-            HorizontalAlignment="Left"
+            HorizontalAlignment="Center"
             VerticalAlignment="Top">
 
             <Line
@@ -150,6 +149,13 @@
                 Text="Selecione uma das opções abaixo para continuar."
                 TextWrapping="Wrap"/>
 
+            <!-- Cadastrar usuário -->
+            <Button
+                Style="{StaticResource BotaoPrincipal}"
+                Command="{Binding CadastrarCommand}"
+                Content="Cadastrar Usuário"
+                Visibility="{Binding CadastrarVisibility}"/>
+            
             <!-- Verificar notícias -->
             <Button
                 Style="{StaticResource BotaoPrincipal}"
@@ -157,23 +163,18 @@
                 Content="Verificar Notícias"
                 Visibility="{Binding VerificarVisibility}"/>
 
-            <!-- Cadastrar usuário -->
+            <!-- Definir agente de IA -->
             <Button
                 Style="{StaticResource BotaoPrincipal}"
-                Command="{Binding CadastrarCommand}"
-                Content="Cadastrar Usuário"
-                Visibility="{Binding CadastrarVisibility}"/>
+                Command="{Binding DefinirAgenteIACommand}"
+                Content="Definir Agente de IA"
+                Visibility="{Binding DefinirAgenteIAVisibility}"/>
 
             <!-- ChatBot -->
             <Button
                 Style="{StaticResource BotaoPrincipal}"
                 Command="{Binding FalarComChatBotCommand}"
                 Content="Falar com ChatBot"/>
-
-            <!-- Definir Agente de IA -->
-            <Button
-                Style="{StaticResource BotaoPrincipal}"
-                Content="Definir Agente de IA"/>
 
             <!-- Enviar notícia -->
             <Button
@@ -186,7 +187,6 @@
                 Style="{StaticResource BotaoLogout}"
                 Command="{Binding LogoutCommand}"
                 Content="Sair da Conta"/>
-
         </StackPanel>
 
         <!-- Decoração inferior direita -->
@@ -210,6 +210,5 @@
                 Canvas.Top="-5"
                 Fill="Black"/>
         </Canvas>
-
     </Grid>
 </Window>
