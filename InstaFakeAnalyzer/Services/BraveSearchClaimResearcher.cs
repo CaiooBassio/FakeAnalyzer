@@ -23,7 +23,7 @@ public sealed class BraveSearchClaimResearcher : IClaimResearcher
         var language = _configuration["AI:Research:Language"] ?? "pt-br";
 
         if (string.IsNullOrWhiteSpace(apiKey))
-            throw new InvalidOperationException("A chave AI:Research:ApiKey não está configurada.");
+            throw new InvalidOperationException("O servidor não recebeu a chave do Brave Search. Confira a variável AI__Research__ApiKey.");
 
         var requestUri =
             $"{baseUrl.TrimEnd('/')}/web/search" +

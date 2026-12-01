@@ -123,9 +123,11 @@ namespace InstaFakeAnalyzerClient.ViewModel
             {
                 await _service.SalvarAsync(principal, reserva);
             }
-            catch (HttpRequestException)
+            catch (HttpRequestException ex)
             {
-                MensagemValidacao = "A API não confirmou o salvamento. Confira a conexão e a permissão de administrador.";
+                MensagemValidacao = ex.StatusCode is { } status
+                    ? $"A API recusou o salvamento (HTTP {(int)status})."
+                    : $"Falha ao chamar a API: {ex.Message}";
                 return;
             }
             catch (TaskCanceledException)

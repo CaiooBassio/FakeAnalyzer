@@ -2,6 +2,7 @@
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Threading.Tasks;
+using System;
 
 namespace InstaFakeAnalyzerClient.ApiServices
 {
@@ -46,13 +47,26 @@ namespace InstaFakeAnalyzerClient.ApiServices
 
         public async Task SalvarAsync(string principal, string? reserva)
         {
+            var chave = Environment.GetEnvironmentVariable("AI_CONFIG_KEY");
+            if (string.IsNullOrWhiteSpace(chave))
+            {
+                throw new HttpRequestException(
+                    "O Client não recebeu a variável AI_CONFIG_KEY.");
+            }
+
             var configuracao = new ConfiguracaoIA
             {
                 ProvedorPrincipal = principal,
                 ProvedorReserva = reserva
             };
 
-            using var resposta = await _httpClient.PutAsJsonAsync(Rota, configuracao);
+            using var requisicao = new HttpRequestMessage(HttpMethod.Put, Rota)
+            {
+                Content = JsonContent.Create(configuracao)
+            };
+            requisicao.Headers.Add("X-AI-Config-Key", chave);
+
+            using var resposta = await _httpClient.SendAsync(requisicao);
             resposta.EnsureSuccessStatusCode();
         }
 
