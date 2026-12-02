@@ -21,11 +21,14 @@ public class NoticiasService
 
         return new Noticia
         {
+            Id = Guid.NewGuid(),
+            Titulo = noticia.Conteudo[..Math.Min(noticia.Conteudo.Length, 255)],
             Conteudo = noticia.Conteudo,
             Justificativa = analise.Text ?? "Sem justificativa.",
             snFalsa = analise.Fake,
             snAnalizada = true,
-            DataCadastro = DateTime.UtcNow
+            Visualizacoes = 0,
+            Verificado = false
         };
     }
 }

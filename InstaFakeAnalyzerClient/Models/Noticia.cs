@@ -2,7 +2,7 @@
 {
     public class Noticia
     {
-        public int? Id { get; set; }
+        public Guid? Id { get; set; }
         public string? Conteudo { get; set; }
         public string? Justificativa { get; set; }
         public bool? snFalsa { get; set; }

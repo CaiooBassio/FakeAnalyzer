@@ -91,7 +91,7 @@ public class NoticiaController : ControllerBase
     }
 
     [HttpGet("{id}")]
-    public async Task<IActionResult> GetNoticiaById(int id)
+    public async Task<IActionResult> GetNoticiaById(Guid id)
     {
         var noticia = await _context.Noticia.FindAsync(id);
         if (noticia == null) return NotFound();
@@ -101,7 +101,7 @@ public class NoticiaController : ControllerBase
     [HttpGet("verificar")]
     public async Task<ActionResult> GetNoticiasNaoVerificadas()
     {
-        var noticias = await _context.Noticia.Where(n => n.snAnalizada == false).ToListAsync();
+        var noticias = await _context.Noticia.Where(n => !n.Verificado).ToListAsync();
         return Ok(noticias);
     }
 
@@ -112,6 +112,17 @@ public class NoticiaController : ControllerBase
             return BadRequest(ModelState);
         try
         {
+            if (string.IsNullOrWhiteSpace(noticia.Conteudo))
+                return BadRequest(new { erro = "Campo 'Conteudo' obrigatório." });
+            if (noticia.Id == Guid.Empty)
+                noticia.Id = Guid.NewGuid();
+            if (string.IsNullOrWhiteSpace(noticia.Titulo))
+                noticia.Titulo = noticia.Conteudo[..Math.Min(noticia.Conteudo.Length, 255)];
+            noticia.Visualizacoes = 0;
+            noticia.Verificado = false;
+            noticia.VerdadeiroFinal = noticia.snFalsa.HasValue ? !noticia.snFalsa.Value : null;
+            noticia.VerdadeiroIa = null;
+
             await _context.Noticia.AddAsync(noticia);
             await _context.SaveChangesAsync();
             return Ok();
@@ -130,16 +141,23 @@ public class NoticiaController : ControllerBase
 
         var noticiaExistente = await _context.Noticia.FindAsync(noticia.Id);
         if (noticiaExistente == null) return NotFound();
+        if (string.IsNullOrWhiteSpace(noticia.Conteudo))
+            return BadRequest(new { erro = "Campo 'Conteudo' obrigatório." });
         noticiaExistente.Conteudo = noticia.Conteudo;
+        noticiaExistente.Titulo = string.IsNullOrWhiteSpace(noticia.Titulo)
+            ? noticia.Conteudo[..Math.Min(noticia.Conteudo.Length, 255)]
+            : noticia.Titulo;
         noticiaExistente.Justificativa = noticia.Justificativa;
-        noticiaExistente.snFalsa = noticia.snFalsa;
-        noticiaExistente.snAnalizada = noticia.snAnalizada;
+        if (noticia.snFalsa.HasValue)
+            noticiaExistente.VerdadeiroFinal = !noticia.snFalsa.Value;
+        noticiaExistente.Verificado = noticia.snAnalizada == true;
+        noticiaExistente.DataVerificacao = noticiaExistente.Verificado ? DateTime.UtcNow : null;
         await _context.SaveChangesAsync();
         return Ok(noticiaExistente);
     }
 
     [HttpDelete("{id}")]
-    public async Task<IActionResult> DeleteNoticia(int id)
+    public async Task<IActionResult> DeleteNoticia(Guid id)
     {
         var noticia = await _context.Noticia.FindAsync(id);
         if (noticia == null) return NotFound();

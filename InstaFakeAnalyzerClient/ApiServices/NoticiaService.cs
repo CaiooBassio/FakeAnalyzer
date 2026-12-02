@@ -35,7 +35,7 @@ namespace InstaFakeAnalyzerClient.ApiServices
                
         }
 
-        public async Task<Noticia> ObterNoticiaAsync(int id)
+        public async Task<Noticia> ObterNoticiaAsync(Guid id)
         {
             var response = await _httpClient.GetAsync($"{api}/{id}");
             if (response.IsSuccessStatusCode)
@@ -80,4 +80,3 @@ namespace InstaFakeAnalyzerClient.ApiServices
         }
     }
 }
-

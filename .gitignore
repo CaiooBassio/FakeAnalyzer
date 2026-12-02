@@ -233,6 +233,7 @@ _pkginfo.txt
 ClientBin/
 ~$*
 *~
+InstaFakeAnalyzer/fakenews-azure-test.db*
 *.dbmdl
 *.dbproj.schemaview
 *.jfm

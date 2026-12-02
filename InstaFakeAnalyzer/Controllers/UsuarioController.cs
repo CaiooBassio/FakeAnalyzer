@@ -27,13 +27,22 @@ public class UsuarioController : ControllerBase
     [HttpPost("cadastrar")]
     public async Task<IActionResult> CadastrarUsuario([FromBody] Usuario usuario)
     {
+        if (string.IsNullOrWhiteSpace(usuario.Nome) ||
+            string.IsNullOrWhiteSpace(usuario.NomeUsuario) ||
+            string.IsNullOrWhiteSpace(usuario.Senha))
+            return BadRequest(new { resultado = "Nome, email e senha são obrigatórios." });
+
         if (await UsuarioJaCadastrado(usuario.NomeUsuario))
             return BadRequest(new
             {
                 resultado = "Usuário já cadastrado"
             });
         usuario.Senha = MD5.Md5Hash(usuario.Senha); // Hash da senha
+        usuario.Id = Guid.NewGuid();
         usuario.DataCadastro = DateTime.UtcNow;
+        usuario.tipoUsuario ??= Usuario.TipoUsuario.Comum;
+        usuario.snAtivo = true;
+        usuario.ScoreContribuidor = 0;
         _context.Usuario.Add(usuario);
         await _context.SaveChangesAsync();
         return Ok(); // Cadastro bem-sucedido
@@ -43,7 +52,9 @@ public class UsuarioController : ControllerBase
     public async Task<IActionResult> FazerLogin([FromBody] Usuario user)
     {
         var usuario = await _context.Usuario.FirstOrDefaultAsync(u =>
-            u.NomeUsuario == user.NomeUsuario && u.Senha == MD5.Md5Hash(user.Senha));
+            u.NomeUsuario == user.NomeUsuario &&
+            u.Senha == MD5.Md5Hash(user.Senha) &&
+            u.snAtivo == true);
         if (usuario != null)
         {
             Sessao.Iniciar(usuario);

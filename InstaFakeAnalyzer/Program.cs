@@ -8,6 +8,8 @@ var builder = WebApplication.CreateBuilder(args);
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 var databaseProvider = builder.Configuration["DatabaseProvider"] ?? "Postgres";
+if (string.IsNullOrWhiteSpace(connectionString))
+    throw new InvalidOperationException("ConnectionStrings:DefaultConnection não foi configurada.");
 
 builder.Services.AddDbContext<AppDbContext>(options =>
 {
@@ -21,11 +23,20 @@ builder.Services.AddDbContext<AppDbContext>(options =>
             options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString));
             break;
 
+        case "sqlserver":
+        case "azuresql":
+            options.UseSqlServer(connectionString, sqlServer =>
+                sqlServer.EnableRetryOnFailure());
+            break;
+
         case "postgres":
         case "postgresql":
-        default:
             options.UseNpgsql(connectionString);
             break;
+
+        default:
+            throw new InvalidOperationException(
+                $"Provedor de banco '{databaseProvider}' não reconhecido.");
     }
 });
 
@@ -103,7 +114,14 @@ var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    db.Database.EnsureCreated();
+    var isSqlServer =
+        databaseProvider.Equals("sqlserver", StringComparison.OrdinalIgnoreCase) ||
+        databaseProvider.Equals("azuresql", StringComparison.OrdinalIgnoreCase);
+    if (isSqlServer && !await db.Database.CanConnectAsync())
+        throw new InvalidOperationException(
+            $"Não foi possível conectar ao banco configurado pelo provedor '{databaseProvider}'.");
+    if (!isSqlServer)
+        db.Database.EnsureCreated();
 }
 
 app.UseCors("AllowAll");

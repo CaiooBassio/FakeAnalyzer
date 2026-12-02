@@ -93,3 +93,37 @@ Configure uma chave própria da Brave Search API na variável de ambiente `AI__R
 OpenRouter não serve para a busca. Região, idioma e endpoint podem ser ajustados em `AI:Research:Country`,
 `AI:Research:Language` e `AI:Research:BaseUrl`. Isso evita consumir a cota do Gemini para pesquisar, embora a análise
 de IA ainda use as chaves e cotas configuradas para Gemini/DeepSeek.
+
+### Azure SQL e banco local de teste
+
+O esquema exportado do Azure é do SQL Server. A API mapeia as tabelas existentes `dbo.Noticia` e `dbo.Usuario`;
+as demais tabelas do sistema permanecem intactas e não são gerenciadas por esta API. Notícias usam GUID como ID,
+`texto` como conteúdo, `verdadeiro_ia` como classificação da IA e `verdadeiro_final`/`verificado` para a revisão
+humana. O campo legado `NomeUsuario` da API é armazenado na coluna `email`.
+
+O arquivo `appsettings.json` usa um SQLite de teste separado (`fakenews-azure-test.db`), criado automaticamente
+com as tabelas e colunas consumidas pela API. O banco anterior `fakenews.db` não é apagado nem migrado.
+
+Para apontar a API para o Azure SQL, configure no ambiente:
+
+```text
+DatabaseProvider=SqlServer
+ConnectionStrings__DefaultConnection=Server=tcp:<servidor>.database.windows.net,1433;Initial Catalog=<banco>;Persist Security Info=False;User ID=<usuario>;Password=<senha>;MultipleActiveResultSets=False;Encrypt=True;TrustServerCertificate=False;Connection Timeout=30;
+```
+
+No PowerShell, use `$env:DatabaseProvider` e `$env:ConnectionStrings__DefaultConnection`. No Cloud Run, configure
+essas variáveis pela integração com Secret Manager; não grave a connection string no repositório. O banco Azure
+precisa permitir a conexão de saída da aplicação. Para desenvolvimento, confirme primeiro as alterações no SQLite
+de teste; para produção, o provedor SQL Server apenas conecta ao esquema existente e não executa migrations ou
+cria/altera tabelas automaticamente.
+
+Como o worker atual chama o endpoint interno da própria API, configure também `Urls__ApiUrl=http://localhost:8080/api/`
+no Cloud Run, correspondente à porta exposta pelo Dockerfile.
+
+As migrations antigas do repositório foram geradas para PostgreSQL e não devem ser aplicadas ao Azure SQL. O
+esquema do arquivo exportado não contém uma coluna de data de cadastro da notícia; por isso, a API não persiste
+`DataCadastro` para notícias.
+
+**Ainda não está pronta para operação confiável no Cloud Run:** fila e deduplicação do webhook continuam em memória,
+e são perdidas em reinícios/escala para múltiplas instâncias. Antes da publicação, devem ser persistidas no banco
+ou movidas para um serviço de fila durável.
