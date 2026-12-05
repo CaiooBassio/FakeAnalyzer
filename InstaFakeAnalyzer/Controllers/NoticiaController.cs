@@ -1,5 +1,7 @@
 ﻿using System.Data.Common;
 using System.Text.Json;
+using System.Security.Cryptography;
+using System.Text;
 using InstaFakeAnalyzer.Data;
 using InstaFakeAnalyzer.Models;
 using InstaFakeAnalyzer.Services;
@@ -42,6 +44,8 @@ public class NoticiaController : ControllerBase
         var noticiaVerificada = await _context.Noticia
             .FirstOrDefaultAsync(n => n.Conteudo == conteudo);
         var noticiaNova = noticiaVerificada == null;
+        if (noticiaVerificada?.DataClassificacaoIa != null)
+            return Ok(noticiaVerificada);
 
         Noticia analiseAtualizada;
         try
@@ -70,13 +74,14 @@ public class NoticiaController : ControllerBase
         if (noticiaNova)
         {
             noticiaVerificada = analiseAtualizada;
+            PrepararConteudo(noticiaVerificada);
             _context.Noticia.Add(noticiaVerificada);
         }
         else
         {
             noticiaVerificada!.Justificativa = analiseAtualizada.Justificativa;
-            noticiaVerificada.snFalsa = analiseAtualizada.snFalsa;
-            noticiaVerificada.snAnalizada = analiseAtualizada.snAnalizada;
+            noticiaVerificada.VerdadeiroIa = analiseAtualizada.VerdadeiroIa;
+            noticiaVerificada.DataClassificacaoIa = analiseAtualizada.DataClassificacaoIa;
         }
 
         await _context.SaveChangesAsync();
@@ -101,7 +106,7 @@ public class NoticiaController : ControllerBase
     [HttpGet("verificar")]
     public async Task<ActionResult> GetNoticiasNaoVerificadas()
     {
-        var noticias = await _context.Noticia.Where(n => n.snAnalizada == false).ToListAsync();
+        var noticias = await _context.Noticia.Where(n => !n.Verificado).ToListAsync();
         return Ok(noticias);
     }
 
@@ -110,6 +115,12 @@ public class NoticiaController : ControllerBase
     {
         if (!ModelState.IsValid)
             return BadRequest(ModelState);
+        if (string.IsNullOrWhiteSpace(noticia.Conteudo))
+            return BadRequest(new { erro = "Campo 'Conteudo' obrigatório." });
+
+        noticia.Verificado = false;
+        noticia.VerdadeiroFinal = null;
+        PrepararConteudo(noticia);
         try
         {
             await _context.Noticia.AddAsync(noticia);
@@ -130,12 +141,31 @@ public class NoticiaController : ControllerBase
 
         var noticiaExistente = await _context.Noticia.FindAsync(noticia.Id);
         if (noticiaExistente == null) return NotFound();
-        noticiaExistente.Conteudo = noticia.Conteudo;
-        noticiaExistente.Justificativa = noticia.Justificativa;
-        noticiaExistente.snFalsa = noticia.snFalsa;
-        noticiaExistente.snAnalizada = noticia.snAnalizada;
+        if (noticiaExistente.DataClassificacaoIa == null)
+        {
+            if (string.IsNullOrWhiteSpace(noticia.Conteudo))
+                return BadRequest(new { erro = "Campo 'Conteudo' obrigatório." });
+
+            noticiaExistente.Conteudo = noticia.Conteudo;
+            noticiaExistente.Justificativa = noticia.Justificativa;
+            PrepararConteudo(noticiaExistente);
+        }
+
+        noticiaExistente.Verificado = noticia.Verificado;
+        noticiaExistente.VerdadeiroFinal = noticia.Verificado ? noticia.VerdadeiroFinal : null;
+        noticiaExistente.DataVerificacao = noticia.Verificado ? DateTime.UtcNow : null;
         await _context.SaveChangesAsync();
         return Ok(noticiaExistente);
+    }
+
+    private static void PrepararConteudo(Noticia noticia)
+    {
+        var texto = noticia.Conteudo!;
+        var primeiraLinha = texto.Trim().Split(['\r', '\n'], 2)[0].TrimEnd();
+        if (string.IsNullOrWhiteSpace(noticia.Titulo))
+            noticia.Titulo = string.Concat(primeiraLinha.EnumerateRunes().Take(120));
+        noticia.HashConteudo = Convert.ToHexString(MD5.HashData(Encoding.UTF8.GetBytes(texto)))
+            .ToLowerInvariant();
     }
 
     [HttpDelete("{id}")]

@@ -23,9 +23,8 @@ public class NoticiasService
         {
             Conteudo = noticia.Conteudo,
             Justificativa = analise.Text ?? "Sem justificativa.",
-            snFalsa = analise.Fake,
-            snAnalizada = true,
-            DataCadastro = DateTime.UtcNow
+            VerdadeiroIa = analise.Fake is { } falsa ? !falsa : null,
+            DataClassificacaoIa = DateTime.UtcNow
         };
     }
 }

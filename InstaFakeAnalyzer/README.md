@@ -59,6 +59,26 @@ O projeto promove o uso de inteligência artificial aliada à curadoria humana p
 3.  Build o Projeto
 4.  Execute ou Debug
 
+### Criar a conta admin em uma instalação nova
+
+Ao iniciar a API pelo `InstaFakeAnalizer EXEC.bat`, o terminal pede a senha inicial
+somente se a conta `admin` estiver ausente e nenhuma senha inicial estiver configurada.
+Também é possível definir `ADMIN_INITIAL_PASSWORD` no ambiente do servidor.
+No Visual Studio em modo Development, a opção **Gerenciar Segredos do
+Usuário** do projeto `InstaFakeAnalyzer` também pode armazenar essa configuração no
+perfil local do Windows:
+
+```json
+{
+  "ADMIN_INITIAL_PASSWORD": "<escolha uma senha inicial>"
+}
+```
+
+A API cria o usuário `admin` com perfil de administrador quando ele está ausente
+no banco configurado. Depois, entre no Client com essa senha. Se a conta já existir,
+ela continua usando a senha gravada. A senha inicial e o arquivo de segredos ficam
+fora do Git e são configurados em cada instalação nova.
+
 ### Configurar o provedor de IA da API
 
 A API escolhe primeiro o provedor em `AI:Provider` e tenta, em ordem, os provedores listados em `AI:FallbackProviders` se houver falha transitória. Exemplo: Gemini como principal e DeepSeek como alternativa:

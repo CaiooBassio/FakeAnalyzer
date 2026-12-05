@@ -1,7 +1,9 @@
 using InstaFakeAnalyzer.Data;
+using InstaFakeAnalyzer.Models;
 using InstaFakeAnalyzer.Services;
 using InstaFakeAnalyzer.Services.Analyzers;
 using InstaFakeAnalyzer.Services.Interfaces;
+using InstaFakeAnalyzerClient.Utils;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -38,8 +40,9 @@ builder.Services.AddHostedService(serviceProvider =>
 builder.Services.AddHttpClient("InstagramInternalApi", client =>
 {
     var apiUrl = builder.Configuration["ApiUrl"] ?? builder.Configuration["Urls:ApiUrl"];
-    if (!string.IsNullOrWhiteSpace(apiUrl))
-        client.BaseAddress = new Uri(apiUrl);
+    if (string.IsNullOrWhiteSpace(apiUrl))
+        apiUrl = "http://localhost:5170/api/";
+    client.BaseAddress = new Uri(apiUrl.Trim().TrimEnd('/') + "/", UriKind.Absolute);
     client.Timeout = TimeSpan.FromSeconds(90);
 });
 builder.Services.AddHttpClient("InstagramGraphApi", client =>
@@ -102,11 +105,61 @@ using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     db.Database.EnsureCreated();
+    if (db.Database.IsSqlite())
+        NoticiasSqliteUpgrade.Aplicar(db);
 
-    var senhaInicial = builder.Configuration["ADMIN_INITIAL_PASSWORD"];
+    if (!db.Usuario.Any(usuario => usuario.NomeUsuario == "admin"))
+    {
+        var senhaInicial = builder.Configuration["ADMIN_INITIAL_PASSWORD"];
+        if (string.IsNullOrWhiteSpace(senhaInicial) &&
+            builder.Configuration.GetValue<bool>("PROMPT_ADMIN_INITIAL_PASSWORD") &&
+            !Console.IsInputRedirected)
+        {
+            senhaInicial = LerSenhaInicial();
+        }
+
+        if (string.IsNullOrWhiteSpace(senhaInicial))
+        {
+            app.Logger.LogWarning("Conta admin ausente. Configure ADMIN_INITIAL_PASSWORD para criá-la na próxima inicialização.");
+        }
+        else
+        {
+            db.Usuario.Add(new Usuario
+            {
+                Nome = "Administrador",
+                NomeUsuario = "admin",
+                Senha = MD5.Md5Hash(senhaInicial),
+                DataCadastro = DateTime.UtcNow,
+                tipoUsuario = Usuario.TipoUsuario.Administrador,
+                snAtivo = true
+            });
+            db.SaveChanges();
+            app.Logger.LogInformation("Conta inicial admin criada.");
+        }
+    }
 }
 
 app.UseCors("AllowAll");
 app.MapControllers();
 
 app.Run();
+
+static string LerSenhaInicial()
+{
+    Console.Write("Senha inicial do admin (Enter vazio para pular): ");
+    var senha = new System.Text.StringBuilder();
+    while (true)
+    {
+        var tecla = Console.ReadKey(intercept: true);
+        if (tecla.Key == ConsoleKey.Enter)
+        {
+            Console.WriteLine();
+            return senha.ToString();
+        }
+
+        if (tecla.Key == ConsoleKey.Backspace && senha.Length > 0)
+            senha.Length--;
+        else if (!char.IsControl(tecla.KeyChar))
+            senha.Append(tecla.KeyChar);
+    }
+}
